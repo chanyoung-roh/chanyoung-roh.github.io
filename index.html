@@ -991,8 +991,8 @@
     // Tail points back along the path; the star itself spins as it falls
     const deg = Math.atan2(dy, dx) * 180 / Math.PI;
     tail.style.transformOrigin = '100% 50%'; tail.style.transform = `rotate(${deg}deg)`;
-    const dur = Math.max(2400, Math.hypot(dx, dy) / rnd(260, 400) * 1000);   // 260-400 px/s: quick but easy to follow
-    const spin = rnd(60, 200) * dir;              // a gentle turn; a fast spin looks fussy on a sparkle
+    const dur = Math.max(1800, Math.hypot(dx, dy) / rnd(340, 520) * 1000);   // 340-520 px/s: quick but easy to follow
+    const spin = rnd(20, 70) * dir;               // just a slight turn; a fast spin looks fussy on a sparkle
     img.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${spin}deg)` }], { duration: dur, easing: 'linear' });
     el.animate([
       { transform: `translate(${x0}px,${y0}px)`, opacity: 0 },
