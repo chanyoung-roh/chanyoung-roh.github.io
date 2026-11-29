@@ -181,6 +181,13 @@
   .social a:hover{opacity:1;color:var(--accent);transform:translateY(-2px)}
   .social .soon{cursor:default}   /* same look as the others, just not a link yet */
   footer small{display:block;margin-top:64px;color:var(--muted);font-size:13px}
+  footer{padding-bottom:0}
+  /* A cat walks along the very bottom. The frames are traced from one stride of a licensed
+     Shutterstock clip (4094146); the sprite is a mask, so it takes the ink color: black on light, white on dark. */
+  .cat-walk{position:relative;height:96px;margin-top:8px;overflow:hidden}
+  .cat-walk .cat{position:absolute;left:0;bottom:6px;width:110px;aspect-ratio:300/224;cursor:pointer;background:var(--ink);
+    -webkit-mask:url(images/cat/walk.png) 0 0/3400% 100% no-repeat;mask:url(images/cat/walk.png) 0 0/3400% 100% no-repeat;will-change:transform}
+  @media (max-width:820px){.cat-walk{height:78px}.cat-walk .cat{width:84px}}
 
   @media (max-width:820px){
     .stage{padding-top:0}   /* phones: the small hero block reads as low when centred under the nav, so centre it on the whole screen */
@@ -373,6 +380,7 @@
     </div>
     <small>© 2026 Chanyoung Roh</small>
   </div>
+  <div class="cat-walk" aria-hidden="true"><div class="cat"></div></div>
 </footer>
 
 <!-- Back to top: appears once you're past the intro -->
@@ -999,6 +1007,45 @@
     setTimeout(loop, rnd(6000, 12000));
   }
   setTimeout(loop, rnd(1500, 3000));                   // first one shortly after the page opens
+})();
+
+// Footer cat: walks back and forth, turns at the edges. Click it and it bolts off the way
+// it's facing, then wanders back in from a side a few seconds later.
+(() => {
+  const strip = document.querySelector('.cat-walk'), cat = strip && strip.querySelector('.cat');
+  if (!cat) return;
+  const N = 34, FD = 55, STEP = 6.6 / 300;             // 34 frames per stride; body-widths moved per frame (no foot sliding)
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let x = 20, dir = 1, f = 0, acc = 0, state = 'walk', until = 0, last = 0, raf = 0;
+  const draw = () => {
+    cat.style.webkitMaskPosition = cat.style.maskPosition = `${f / (N - 1) * 100}% 0`;
+    cat.style.transform = `translateX(${x}px) scaleX(${dir})`;
+  };
+  draw();
+  if (reduce) return;                                  // reduced motion: the cat just stands there
+  cat.addEventListener('click', () => { if (state === 'walk') state = 'flee'; });
+  const tick = t => {
+    const dt = Math.min(60, t - (last || t)); last = t;
+    const cw = cat.offsetWidth, W = strip.clientWidth - cw;
+    if (state === 'gone') {
+      if (t > until) { dir = Math.random() < .5 ? 1 : -1; x = dir > 0 ? -cw : W + cw; state = 'enter'; cat.style.visibility = ''; }
+    } else {
+      const flee = state === 'flee', fd = flee ? 16 : FD, mul = flee ? 2.6 : 1;
+      acc += dt;
+      while (acc >= fd) { acc -= fd; f = (f + 1) % N; x += dir * STEP * cw * mul; }
+      if (state === 'enter' && x >= 0 && x <= W) state = 'walk';
+      if (state === 'walk' && (x < 0 || x > W)) { dir = -dir; x = Math.max(0, Math.min(W, x)); }
+      if (flee && (x < -cw - 10 || x > W + cw + 10)) { state = 'gone'; until = t + rnd(3000, 6000); cat.style.visibility = 'hidden'; }
+      draw();
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  // only animate while the footer is on screen
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } }
+    else { cancelAnimationFrame(raf); raf = 0; }
+  }).observe(strip);
 })();
 </script>
 </body>
