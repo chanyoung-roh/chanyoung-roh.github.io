@@ -984,7 +984,7 @@
 
     const el = document.createElement('div'); el.className = 'shoot';
     el.style.width = el.style.height = size + 'px';
-    const tail = document.createElement('i'); tail.style.width = size * rnd(2.2, 3.6) + 'px';
+    const tail = document.createElement('i'); tail.style.width = size * rnd(4.5, 7) + 'px';
     const img = document.createElement('b'); img.style.setProperty('--m', `url(${srcs[Math.floor(Math.random() * srcs.length)]})`);
     el.append(tail, img); sky.append(el);
 
