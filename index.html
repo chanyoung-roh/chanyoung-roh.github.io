@@ -187,6 +187,7 @@
   .cat-walk{position:relative;height:96px;margin-top:8px;overflow:hidden}
   .cat-walk .cat{position:absolute;left:0;bottom:6px;width:110px;aspect-ratio:300/224;cursor:pointer;background:var(--ink);
     -webkit-mask:url(images/cat/walk.png) 0 0/3600% 100% no-repeat;mask:url(images/cat/walk.png) 0 0/3600% 100% no-repeat;will-change:transform}
+  .cat-walk .cat.run{-webkit-mask-image:url(images/cat/run.png);mask-image:url(images/cat/run.png)}
   @media (max-width:820px){.cat-walk{height:78px}.cat-walk .cat{width:84px}}
 
   @media (max-width:820px){
@@ -1024,7 +1025,8 @@
   };
   draw();
   if (reduce) return;                                  // reduced motion: the cat just stands there
-  cat.addEventListener('click', () => { if (state === 'walk') state = 'flee'; });
+  new Image().src = 'images/cat/run.png';             // same stride with the head held still, so the dash doesn't look like it's glancing around
+  cat.addEventListener('click', () => { if (state === 'walk') { state = 'flee'; cat.classList.add('run'); } });
   const tick = t => {
     const dt = Math.min(60, t - (last || t)); last = t;
     const cw = cat.offsetWidth, W = strip.clientWidth - cw;
@@ -1036,7 +1038,7 @@
       while (acc >= fd) { acc -= fd; f = (f + 1) % N; x += dir * STEP * cw * mul; }
       if (state === 'enter' && x >= 0 && x <= W) state = 'walk';
       if (state === 'walk' && (x < 0 || x > W)) { dir = -dir; x = Math.max(0, Math.min(W, x)); }
-      if (flee && (x < -cw - 10 || x > W + cw + 10)) { state = 'gone'; until = t + rnd(3000, 6000); cat.style.visibility = 'hidden'; }
+      if (flee && (x < -cw - 10 || x > W + cw + 10)) { state = 'gone'; until = t + rnd(3000, 6000); cat.style.visibility = 'hidden'; cat.classList.remove('run'); }
       draw();
     }
     raf = requestAnimationFrame(tick);
