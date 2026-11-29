@@ -971,7 +971,7 @@
 
   function shoot() {
     const W = innerWidth, H = innerHeight;
-    const size = Math.min(rnd(48, 84), W * .2);       // a bit smaller on narrow phones so it isn't huge
+    const size = Math.min(rnd(38, 66), W * .16);       // a bit smaller on narrow phones so it isn't huge
     const dir = Math.random() < .5 ? -1 : 1;          // fall to the left or right
     // Phones are tall, so fall more steeply there; otherwise the path cuts across a top corner and misses the screen
     const ang = (W < H ? rnd(58, 74) : rnd(30, 50)) * Math.PI / 180;
@@ -991,7 +991,7 @@
     // Tail points back along the path; the star itself spins as it falls
     const deg = Math.atan2(dy, dx) * 180 / Math.PI;
     tail.style.transformOrigin = '100% 50%'; tail.style.transform = `rotate(${deg}deg)`;
-    const dur = Math.max(1800, Math.hypot(dx, dy) / rnd(340, 520) * 1000);   // 340-520 px/s: quick but easy to follow
+    const dur = Math.max(1400, Math.hypot(dx, dy) / rnd(440, 660) * 1000);   // 440-660 px/s: quick but easy to follow
     const spin = rnd(20, 70) * dir;               // just a slight turn; a fast spin looks fussy on a sparkle
     img.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${spin}deg)` }], { duration: dur, easing: 'linear' });
     el.animate([
@@ -1004,7 +1004,7 @@
 
   function loop() {
     if (!document.hidden) shoot();                     // don't pile them up in a background tab
-    setTimeout(loop, rnd(6000, 12000));
+    setTimeout(loop, rnd(9000, 16000));
   }
   setTimeout(loop, rnd(1500, 3000));                   // first one shortly after the page opens
 })();
