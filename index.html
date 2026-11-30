@@ -184,11 +184,11 @@
   footer{padding-bottom:0}
   /* A cat walks along the very bottom. The frames are traced from one stride of a licensed
      Shutterstock clip (4094146); the sprite is a mask, so it takes the ink color: black on light, white on dark. */
-  .cat-walk{position:relative;height:96px;margin-top:8px;overflow:hidden}
+  .cat-walk{position:relative;height:104px;overflow:hidden}
   .cat-walk .cat{position:absolute;left:0;bottom:6px;width:110px;aspect-ratio:300/224;cursor:pointer;background:var(--ink);
-    -webkit-mask:url(images/cat/walk.png) 0 0/3600% 100% no-repeat;mask:url(images/cat/walk.png) 0 0/3600% 100% no-repeat;will-change:transform}
+    -webkit-mask:url(images/cat/walk.png) 0 0/3600% 100% no-repeat;mask:url(images/cat/walk.png) 0 0/3600% 100% no-repeat;will-change:transform;transform-origin:50% 85%}
   .cat-walk .cat.run{-webkit-mask-image:url(images/cat/run.png);mask-image:url(images/cat/run.png)}
-  @media (max-width:820px){.cat-walk{height:78px}.cat-walk .cat{width:84px}}
+  @media (max-width:820px){.cat-walk{height:86px}.cat-walk .cat{width:84px}}
 
   @media (max-width:820px){
     .stage{padding-top:0}   /* phones: the small hero block reads as low when centred under the nav, so centre it on the whole screen */
@@ -1018,27 +1018,37 @@
   const N = 36, FD = 55, STEP = 6.6 / 300;             // 36 frames per stride (seam blended into the next stride); body-widths moved per frame (no foot sliding)
   const rnd = (a, b) => a + Math.random() * (b - a);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let x = 20, dir = 1, f = 0, acc = 0, state = 'walk', until = 0, last = 0, raf = 0;
+  let x = 20, dir = 1, f = 0, acc = 0, state = 'walk', until = 0, last = 0, raf = 0, ft = 0, bound = '';
+  // Fleeing is a gallop (rotary gallop): each bound the spine stretches out in a leap and lands gathered.
+  // One bound = half the traced stride, timed so the most spread-legs frames sit at the top of the leap.
+  const BT = 250;                                      // ms per bound
   const draw = () => {
     cat.style.webkitMaskPosition = cat.style.maskPosition = `${f / (N - 1) * 100}% 0`;
-    cat.style.transform = `translateX(${x}px) scaleX(${dir})`;
+    cat.style.transform = `translate(${x}px, 0) scaleX(${dir})` + bound;
   };
   draw();
   if (reduce) return;                                  // reduced motion: the cat just stands there
   new Image().src = 'images/cat/run.png';             // same stride with the head held still, so the dash doesn't look like it's glancing around
-  cat.addEventListener('click', () => { if (state === 'walk') { state = 'flee'; cat.classList.add('run'); } });
+  cat.addEventListener('click', () => { if (state === 'walk') { state = 'flee'; ft = BT * .5; cat.classList.add('run'); } });
   const tick = t => {
     const dt = Math.min(60, t - (last || t)); last = t;
     const cw = cat.offsetWidth, W = strip.clientWidth - cw;
     if (state === 'gone') {
       if (t > until) { dir = Math.random() < .5 ? 1 : -1; x = dir > 0 ? -cw : W + cw; state = 'enter'; cat.style.visibility = ''; }
     } else {
-      const flee = state === 'flee', fd = flee ? 16 : FD, mul = flee ? 2.6 : 1;
-      acc += dt;
-      while (acc >= fd) { acc -= fd; f = (f + 1) % N; x += dir * STEP * cw * mul; }
+      const flee = state === 'flee';
+      if (flee) {
+        ft += dt; x += dir * cw * .0105 * dt;          // ~1.15 px/ms at full size
+        const h = (ft % BT) / BT, c = Math.cos(2 * Math.PI * h), lift = cw * .1 * ((1 + c) / 2) ** 2;
+        f = Math.floor(ft / BT * N / 2) % N;
+        bound = ` translateY(${-lift}px) rotate(${6 * Math.sin(2 * Math.PI * h)}deg) scale(${1 + .08 * c}, ${1 - .05 * c})`;
+      } else {
+        acc += dt;
+        while (acc >= FD) { acc -= FD; f = (f + 1) % N; x += dir * STEP * cw; }
+      }
       if (state === 'enter' && x >= 0 && x <= W) state = 'walk';
       if (state === 'walk' && (x < 0 || x > W)) { dir = -dir; x = Math.max(0, Math.min(W, x)); }
-      if (flee && (x < -cw - 10 || x > W + cw + 10)) { state = 'gone'; until = t + rnd(3000, 6000); cat.style.visibility = 'hidden'; cat.classList.remove('run'); }
+      if (flee && (x < -cw - 10 || x > W + cw + 10)) { state = 'gone'; until = t + rnd(3000, 6000); cat.style.visibility = 'hidden'; cat.classList.remove('run'); bound = ''; }
       draw();
     }
     raf = requestAnimationFrame(tick);
