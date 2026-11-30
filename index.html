@@ -1018,10 +1018,10 @@
   const N = 36, FD = 55, STEP = 6.6 / 300;             // 36 frames per stride (seam blended into the next stride); body-widths moved per frame (no foot sliding)
   const rnd = (a, b) => a + Math.random() * (b - a);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let x = 20, dir = 1, f = 0, acc = 0, state = 'walk', until = 0, last = 0, raf = 0, ft = 0, bound = '';
-  // Fleeing is a gallop (rotary gallop): each bound the spine stretches out in a leap and lands gathered.
-  // One bound = half the traced stride, timed so the most spread-legs frames sit at the top of the leap.
-  const BT = 250;                                      // ms per bound
+  let x = 20, dir = 1, f = 0, acc = 0, state = 'walk', until = 0, last = 0, raf = 0, ft = 0, bi = 0, bp = 0, fp = 0, bound = '';
+  // Fleeing (rotary gallop): two big bounds to get away — spine stretched in the leap, gathered on landing —
+  // then a flat, quick dash. One bound = half the traced stride, so the most spread-legs frames sit at the top of the leap.
+  const BOUNDS = [[300, 1], [230, .55]], DASH = [150, .1];   // [ms per bound, leap height]
   const draw = () => {
     cat.style.webkitMaskPosition = cat.style.maskPosition = `${f / (N - 1) * 100}% 0`;
     cat.style.transform = `translate(${x}px, 0) scaleX(${dir})` + bound;
@@ -1029,7 +1029,7 @@
   draw();
   if (reduce) return;                                  // reduced motion: the cat just stands there
   new Image().src = 'images/cat/run.png';             // same stride with the head held still, so the dash doesn't look like it's glancing around
-  cat.addEventListener('click', () => { if (state === 'walk') { state = 'flee'; ft = BT * .5; cat.classList.add('run'); } });
+  cat.addEventListener('click', () => { if (state === 'walk') { state = 'flee'; ft = bi = bp = 0; fp = N / 4; cat.classList.add('run'); } });
   const tick = t => {
     const dt = Math.min(60, t - (last || t)); last = t;
     const cw = cat.offsetWidth, W = strip.clientWidth - cw;
@@ -1038,10 +1038,13 @@
     } else {
       const flee = state === 'flee';
       if (flee) {
-        ft += dt; x += dir * cw * .0105 * dt;          // ~1.15 px/ms at full size
-        const h = (ft % BT) / BT, c = Math.cos(2 * Math.PI * h), lift = cw * .1 * ((1 + c) / 2) ** 2;
-        f = Math.floor(ft / BT * N / 2) % N;
-        bound = ` translateY(${-lift}px) rotate(${6 * Math.sin(2 * Math.PI * h)}deg) scale(${1 + .08 * c}, ${1 - .05 * c})`;
+        ft += dt; x += dir * cw * (.013 + .009 * Math.min(1, ft / 600)) * dt;   // 1.4 → 2.4 px/ms at full size
+        const [bt, amp] = BOUNDS[bi] || DASH;
+        bp += dt / bt; fp += dt / bt * N / 2;
+        if (bp >= 1) { bp -= 1; bi++; }                // bounds start and end on the ground, so the height can change there
+        const h = (bp + .5) % 1, c = Math.cos(2 * Math.PI * h), lift = cw * .1 * amp * ((1 + c) / 2) ** 2;
+        f = Math.floor(fp) % N;
+        bound = ` translateY(${-lift}px) rotate(${6 * amp * Math.sin(2 * Math.PI * h)}deg) scale(${1 + .08 * amp * c}, ${1 - .05 * amp * c})`;
       } else {
         acc += dt;
         while (acc >= FD) { acc -= FD; f = (f + 1) % N; x += dir * STEP * cw; }
